@@ -260,6 +260,27 @@ namespace MeshKernelNET.Tests.Native
         }
 
         [Test]
+        public void GivenCoordinatesWithZ_ToDisposableGeometryList_ShouldKeepZValues()
+        {
+            //Arrange
+            var coordinates = new Coordinate[] { new CoordinateZ(0, 0, 1), new CoordinateZ(1, 0, 2), new CoordinateZ(1, 1, 3), new CoordinateZ(0, 0, 1), };
+            var polygons = new List<Polygon> { new Polygon(new LinearRing(coordinates)) };
+
+            // Act
+            var fromCoordinates = coordinates.ToDisposableGeometryList(geometrySeparator, innerOuterSeparator);
+            var fromPolygons = polygons.ToDisposableGeometryList(geometrySeparator, innerOuterSeparator);
+
+            // Assert
+            var expectedZCoordinates = new[] { 1.0, 2.0, 3.0, 1.0 };
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(fromCoordinates.Values, Is.EqualTo(expectedZCoordinates));
+                Assert.That(fromPolygons.Values, Is.EqualTo(expectedZCoordinates));
+            });
+        }
+
+        [Test]
         public void GivenACollectionOfFeatures_ToFeatureList_ShouldConvertToValidFeatureList()
         {
             //Arrange

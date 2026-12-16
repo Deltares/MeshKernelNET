@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using GeoAPI.Geometries;
 using MeshKernelNET.Api;
 using MeshKernelNET.Native;
 using NetTopologySuite.Geometries;
@@ -115,7 +114,7 @@ namespace MeshKernelNET.Helpers
         /// <returns><see cref="DisposableGeometryList"/> with the multi-polygon information</returns>
         public static DisposableGeometryList ToDisposableGeometryList(this IList<Polygon> polygons, double geometrySeparator, double innerOuterSeparator)
         {
-            return DisposableGeometryListFromGeometries(polygons.OfType<IGeometry>().ToList(), geometrySeparator, innerOuterSeparator);
+            return DisposableGeometryListFromGeometries(polygons.OfType<Geometry>().ToList(), geometrySeparator, innerOuterSeparator);
         }
 
         /// <summary>
@@ -139,8 +138,8 @@ namespace MeshKernelNET.Helpers
         /// <returns>A new <see cref="DisposableGeometryList"/> with the coordinates. </returns>
         public static DisposableGeometryList ToDisposableGeometryList(this Coordinate[] coordinates, double geometrySeparator, double innerOuterSeparator)
         {
-            IGeometry geometry = coordinates.Length == 1
-                                     ? (IGeometry)new Point(coordinates[0])
+            Geometry geometry = coordinates.Length == 1
+                                     ? (Geometry)new Point(coordinates[0])
                                      : new LineString(coordinates);
 
             return DisposableGeometryListFromGeometries(new[] { geometry },
@@ -153,7 +152,7 @@ namespace MeshKernelNET.Helpers
         /// </summary>
         /// <param name="geometries"></param>
         /// <returns><see cref="DisposableGeometryList"/> with the coordinate array information</returns>
-        public static DisposableGeometryList DisposableGeometryListFromGeometries(this IList<IGeometry> geometries, double geometrySeparator, double innerOuterSeparator)
+        public static DisposableGeometryList DisposableGeometryListFromGeometries(this IList<Geometry> geometries, double geometrySeparator, double innerOuterSeparator)
         {
             var xCoordinates = new List<double>();
             var yCoordinates = new List<double>();
@@ -176,7 +175,7 @@ namespace MeshKernelNET.Helpers
 
             for (var i = 0; i < geometries.Count; i++)
             {
-                IGeometry geometry = geometries[i];
+                Geometry geometry = geometries[i];
                 if (geometry == null)
                 {
                     continue;
@@ -190,7 +189,7 @@ namespace MeshKernelNET.Helpers
                     }
                 }
 
-                if (geometry is IPolygon polygon)
+                if (geometry is Polygon polygon)
                 {
                     AddCoordinatesToArrays(polygon.ExteriorRing.Coordinates, xCoordinates, yCoordinates, zCoordinates);
 
@@ -201,7 +200,7 @@ namespace MeshKernelNET.Helpers
                             coordinateArray.Add(innerOuterSeparator);
                         }
 
-                        ILineString interiorRing = polygon.InteriorRings[j];
+                        LineString interiorRing = polygon.InteriorRings[j];
                         AddCoordinatesToArrays(interiorRing.Coordinates, xCoordinates, yCoordinates, zCoordinates);
                     }
                 }
@@ -235,9 +234,9 @@ namespace MeshKernelNET.Helpers
             };
         }
 
-        public static ICollection<IPolygon> ToPolygonList(this DisposableGeometryList disposableGeometryList)
+        public static ICollection<Polygon> ToPolygonList(this DisposableGeometryList disposableGeometryList)
         {
-            var features = new List<IPolygon>();
+            var features = new List<Polygon>();
 
             if (disposableGeometryList == null)
             {
@@ -273,8 +272,8 @@ namespace MeshKernelNET.Helpers
 
                     // create polygon
                     var shell = new LinearRing(coordinatesOuter.ToArray());
-                    ILinearRing[] linearRings = coordinatesInner
-                                                .Select(c => (ILinearRing)new LinearRing(c.ToArray()))
+                    LinearRing[] linearRings = coordinatesInner
+                                                .Select(c => new LinearRing(c.ToArray()))
                                                 .ToArray();
 
                     var polygon = new Polygon(shell, linearRings);

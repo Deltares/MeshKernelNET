@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using GeoAPI.Geometries;
 using MeshKernelNET.Api;
 using MeshKernelNET.Helpers;
 using NetTopologySuite.Geometries;
@@ -140,7 +139,7 @@ namespace MeshKernelNET.Tests.Native
         public void GivenAMultiPolygon_ToDisposableGeometryList_ShouldConvertToValidDisposableGeometryList()
         {
             //Arrange
-            var polygonWithHole = new Polygon(new LinearRing(new[] { new Coordinate(0, 0), new Coordinate(10, 0), new Coordinate(10, 10), new Coordinate(0, 10), new Coordinate(0, 0), }), new ILinearRing[]
+            var polygonWithHole = new Polygon(new LinearRing(new[] { new Coordinate(0, 0), new Coordinate(10, 0), new Coordinate(10, 10), new Coordinate(0, 10), new Coordinate(0, 0), }), new LinearRing[]
             {
                 // add interior ring (hole)
                 new LinearRing(new[] { new Coordinate(3, 3), new Coordinate(7, 3), new Coordinate(7, 7), new Coordinate(3, 7), new Coordinate(3, 3), }),
@@ -197,7 +196,7 @@ namespace MeshKernelNET.Tests.Native
         public void GivenACoordinateArray_WithSingleCoordinate_ToDisposableGeometryList_ShouldConvertToValidDisposableGeometryList()
         {
             //Arrange
-            var coordinates = new[] { new Coordinate(1.23, 4.56, 7.89) };
+            var coordinates = new[] { new CoordinateZ(1.23, 4.56, 7.89) };
 
             // Act
             var disposableGeometryList = coordinates.ToDisposableGeometryList(geometrySeparator, innerOuterSeparator);
@@ -243,7 +242,7 @@ namespace MeshKernelNET.Tests.Native
         public void GivenACoordinateCollection_WithSingleCoordinate_ToDisposableGeometryList_ShouldConvertToValidDisposableGeometryList()
         {
             //Arrange
-            IEnumerable<Coordinate> coordinates = new[] { new Coordinate(1.23, 4.56, 7.89) }.AsEnumerable();
+            IEnumerable<Coordinate> coordinates = new[] { new CoordinateZ(1.23, 4.56, 7.89) }.AsEnumerable();
 
             // Act
             var disposableGeometryList = coordinates.ToDisposableGeometryList(geometrySeparator, innerOuterSeparator);
@@ -261,6 +260,27 @@ namespace MeshKernelNET.Tests.Native
         }
 
         [Test]
+        public void GivenCoordinatesWithZ_ToDisposableGeometryList_ShouldKeepZValues()
+        {
+            //Arrange
+            var coordinates = new Coordinate[] { new CoordinateZ(0, 0, 1), new CoordinateZ(1, 0, 2), new CoordinateZ(1, 1, 3), new CoordinateZ(0, 0, 1), };
+            var polygons = new List<Polygon> { new Polygon(new LinearRing(coordinates)) };
+
+            // Act
+            var fromCoordinates = coordinates.ToDisposableGeometryList(geometrySeparator, innerOuterSeparator);
+            var fromPolygons = polygons.ToDisposableGeometryList(geometrySeparator, innerOuterSeparator);
+
+            // Assert
+            var expectedZCoordinates = new[] { 1.0, 2.0, 3.0, 1.0 };
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(fromCoordinates.Values, Is.EqualTo(expectedZCoordinates));
+                Assert.That(fromPolygons.Values, Is.EqualTo(expectedZCoordinates));
+            });
+        }
+
+        [Test]
         public void GivenACollectionOfFeatures_ToFeatureList_ShouldConvertToValidFeatureList()
         {
             //Arrange
@@ -268,7 +288,7 @@ namespace MeshKernelNET.Tests.Native
             var disposableGeometryList = coordinates.ToDisposableGeometryList(geometrySeparator, innerOuterSeparator);
 
             // Act
-            ICollection<IPolygon> featureList = disposableGeometryList.ToPolygonList();
+            ICollection<Polygon> featureList = disposableGeometryList.ToPolygonList();
 
             // Assert
             var expectedXCoordinates = new[] { 0, 1, 2, 0 };
